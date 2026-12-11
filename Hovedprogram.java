@@ -31,14 +31,19 @@ public class Hovedprogram {
 
         List<Thread> lesetraader = new ArrayList<>(); 
         while(sc.hasNextLine()) {
-            String[] deler = sc.nextLine().split(",");
+            String linje = sc.nextLine().trim();
+            if(linje.isEmpty()) continue;
+            String[] deler = linje.split(",");
             String filnavn = args[0] + "/" + deler[0];
             Thread nyTraad = null;
 
-            if(deler[1].equals("True")) {
+            if(deler.length > 1 && deler[1].equals("True")) {
                 nyTraad = new Thread(new LeseTraad(monitorVirus, filnavn));
-            } else if(deler[1].equals("False")) {
+            } else if(deler.length > 1 && deler[1].equals("False")) {
                 nyTraad = new Thread(new LeseTraad(monitorIkkeVirus, filnavn));
+            } else {
+                System.out.println("[ERROR] Ugyldig linje i metadata.csv hoppes over: " + linje);
+                continue;
             }
 
             lesetraader.add(nyTraad);
