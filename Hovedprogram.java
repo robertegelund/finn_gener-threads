@@ -7,11 +7,11 @@ import java.io.FileNotFoundException;
 import java.util.Scanner;
 
 public class Hovedprogram {
-    public static final int ANT_TELLETRAADER = 8;
+    public static final int ANT_FLETTETRAADER = 8;
     public static void main(String[] args) {
         if(args.length == 0) {
             System.out.println("[ERROR] Du maa sende inn mappestien som argument til programmet: " + 
-            "java Oblig5Del1 mappesti");
+            "java Hovedprogram mappesti");
             System.exit(1);
         }
         
@@ -27,18 +27,23 @@ public class Hovedprogram {
         Monitor2 monitorVirus = new Monitor2();
         Monitor2 monitorIkkeVirus = new Monitor2();
         
-        System.out.println("`\nStarter innlesning, produksjon og fletting av hashmaps...\n");
+        System.out.println("\nStarter innlesning, produksjon og fletting av hashmaps...\n");
 
         List<Thread> lesetraader = new ArrayList<>(); 
         while(sc.hasNextLine()) {
-            String[] deler = sc.nextLine().split(",");
+            String linje = sc.nextLine().trim();
+            if(linje.isEmpty()) continue;
+            String[] deler = linje.split(",");
             String filnavn = args[0] + "/" + deler[0];
             Thread nyTraad = null;
 
-            if(deler[1].equals("True")) {
+            if(deler.length > 1 && deler[1].equals("True")) {
                 nyTraad = new Thread(new LeseTraad(monitorVirus, filnavn));
-            } else if(deler[1].equals("False")) {
+            } else if(deler.length > 1 && deler[1].equals("False")) {
                 nyTraad = new Thread(new LeseTraad(monitorIkkeVirus, filnavn));
+            } else {
+                System.out.println("[ERROR] Ugyldig linje i metadata.csv hoppes over: " + linje);
+                continue;
             }
 
             lesetraader.add(nyTraad);
@@ -61,7 +66,7 @@ public class Hovedprogram {
 
         
         List<Thread> flettetraader = new ArrayList<>();
-        for(int i = 0; i < ANT_TELLETRAADER; i++) {
+        for(int i = 0; i < ANT_FLETTETRAADER; i++) {
             Thread fletterVirus = new Thread(new FletteTraad(monitorVirus));
             Thread fletterIkkeVirus = new Thread(new FletteTraad(monitorIkkeVirus));
             flettetraader.add(fletterVirus); flettetraader.add(fletterIkkeVirus);
@@ -79,8 +84,11 @@ public class Hovedprogram {
         }
 
         // Finner subsekvensene som forekommer i stoerre grad hos de som har hatt viruset
-        Map<String, Subsekvens> hMapVirus = monitorVirus.hentForste();
-        Map<String, Subsekvens> hMapIkkeVirus = monitorIkkeVirus.hentForste();
+        // En gruppe uten filer i metadata.csv gir et tomt register, og regnes da som en tom HashMap
+        Map<String, Subsekvens> hMapVirus =
+            monitorVirus.antall() > 0 ? monitorVirus.hentForste() : new HashMap<>();
+        Map<String, Subsekvens> hMapIkkeVirus =
+            monitorIkkeVirus.antall() > 0 ? monitorIkkeVirus.hentForste() : new HashMap<>();
         sorterFrekvenser(hMapVirus, hMapIkkeVirus);
     }
      
@@ -91,22 +99,16 @@ public class Hovedprogram {
                 Map<Integer, List<Subsekvens>> kategoriserteFrekvenser = new HashMap<>();
                 
                 int dominantFrekvens = 0;
-                for(String noekkel : hMapVirus.keySet()) {
-                    Subsekvens subsekIkkeVirus = hMapIkkeVirus.get(noekkel);
-                    Subsekvens subsekVirus = hMapVirus.get(noekkel);
+                for(Subsekvens subsekVirus : hMapVirus.values()) {
+                    Subsekvens subsekIkkeVirus = hMapIkkeVirus.get(subsekVirus.subsekvens);
                     
-                    int frekvensDiff = 0;
-                    if(subsekIkkeVirus == null) frekvensDiff = subsekVirus.hentAntall();
-                    else if(subsekIkkeVirus != null) frekvensDiff = subsekVirus.hentAntall() - subsekIkkeVirus.hentAntall();
-        
-                    if(!kategoriserteFrekvenser.keySet().contains(frekvensDiff) && frekvensDiff > 0) {
-                        dominantFrekvens = frekvensDiff;
-                        List<Subsekvens> nySubsekListe = new ArrayList<>();
-                        nySubsekListe.add(subsekVirus);
-                        kategoriserteFrekvenser.put(frekvensDiff, nySubsekListe);
-                    } else if(kategoriserteFrekvenser.keySet().contains(frekvensDiff) && frekvensDiff > 0){
-                        kategoriserteFrekvenser.get(frekvensDiff).add(subsekVirus);
-                    }
+                    int frekvensDiff = subsekVirus.hentAntall();
+                    if(subsekIkkeVirus != null) frekvensDiff -= subsekIkkeVirus.hentAntall();
+                    if(frekvensDiff <= 0) continue;
+
+                    // Den dominante frekvensen er den hoeyeste differansen
+                    dominantFrekvens = Math.max(dominantFrekvens, frekvensDiff);
+                    kategoriserteFrekvenser.computeIfAbsent(frekvensDiff, k -> new ArrayList<>()).add(subsekVirus);
                 }
 
                 printDominanteSubsekvenser(kategoriserteFrekvenser, dominantFrekvens);
@@ -121,7 +123,7 @@ public class Hovedprogram {
                     "\nSubsekvens(er) som forekommer oftest blant de smittede, med %d flere forekomster:\n",
                     dominantFrekvens
                 );
-                for(Subsekvens subsek : kategoriserte.get(dominantFrekvens)) {
+                for(Subsekvens subsek : kategoriserte.getOrDefault(dominantFrekvens, new ArrayList<>())) {
                     System.out.println(subsek);
                 }
                 System.out.println();

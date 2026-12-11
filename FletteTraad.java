@@ -25,7 +25,7 @@ public class FletteTraad implements Runnable {
             System.out.println("Traad " + traadID + " er ferdig med aa flette HashMaps.");
         } catch(InterruptedException e) {
             System.out.printf(
-                "[ERROR] FletteTraad med id %d ble avbrutt.",
+                "[ERROR] FletteTraad med id %d ble avbrutt.%n",
                 traadID
             );
         }

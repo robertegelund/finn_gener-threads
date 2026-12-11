@@ -31,7 +31,12 @@ public class Monitor2 {
     }
 
     public Map<String, Subsekvens> taUt() {
-        return subReg.taUt();
+        laasSubreg.lock();
+        try {
+            return subReg.taUt();
+        } finally {
+            laasSubreg.unlock();
+        }
     }
 
     public ArrayList<Map<String, Subsekvens>> taUtTo() throws InterruptedException {

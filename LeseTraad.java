@@ -21,7 +21,7 @@ public class LeseTraad implements Runnable {
             System.out.println("Traad " + traadID + " er ferdig med aa lese inn filen.");
         } catch(InterruptedException e) {
             System.out.printf(
-                "[ERROR] Lesetraad med id %d ble avbrutt.",
+                "[ERROR] Lesetraad med id %d ble avbrutt.%n",
                 traadID);
         }
     }
