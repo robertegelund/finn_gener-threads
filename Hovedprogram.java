@@ -91,22 +91,16 @@ public class Hovedprogram {
                 Map<Integer, List<Subsekvens>> kategoriserteFrekvenser = new HashMap<>();
                 
                 int dominantFrekvens = 0;
-                for(String noekkel : hMapVirus.keySet()) {
-                    Subsekvens subsekIkkeVirus = hMapIkkeVirus.get(noekkel);
-                    Subsekvens subsekVirus = hMapVirus.get(noekkel);
+                for(Subsekvens subsekVirus : hMapVirus.values()) {
+                    Subsekvens subsekIkkeVirus = hMapIkkeVirus.get(subsekVirus.subsekvens);
                     
-                    int frekvensDiff = 0;
-                    if(subsekIkkeVirus == null) frekvensDiff = subsekVirus.hentAntall();
-                    else if(subsekIkkeVirus != null) frekvensDiff = subsekVirus.hentAntall() - subsekIkkeVirus.hentAntall();
-        
-                    if(!kategoriserteFrekvenser.keySet().contains(frekvensDiff) && frekvensDiff > 0) {
-                        dominantFrekvens = frekvensDiff;
-                        List<Subsekvens> nySubsekListe = new ArrayList<>();
-                        nySubsekListe.add(subsekVirus);
-                        kategoriserteFrekvenser.put(frekvensDiff, nySubsekListe);
-                    } else if(kategoriserteFrekvenser.keySet().contains(frekvensDiff) && frekvensDiff > 0){
-                        kategoriserteFrekvenser.get(frekvensDiff).add(subsekVirus);
-                    }
+                    int frekvensDiff = subsekVirus.hentAntall();
+                    if(subsekIkkeVirus != null) frekvensDiff -= subsekIkkeVirus.hentAntall();
+                    if(frekvensDiff <= 0) continue;
+
+                    // Den dominante frekvensen er den hoeyeste differansen
+                    dominantFrekvens = Math.max(dominantFrekvens, frekvensDiff);
+                    kategoriserteFrekvenser.computeIfAbsent(frekvensDiff, k -> new ArrayList<>()).add(subsekVirus);
                 }
 
                 printDominanteSubsekvenser(kategoriserteFrekvenser, dominantFrekvens);
@@ -121,7 +115,7 @@ public class Hovedprogram {
                     "\nSubsekvens(er) som forekommer oftest blant de smittede, med %d flere forekomster:\n",
                     dominantFrekvens
                 );
-                for(Subsekvens subsek : kategoriserte.get(dominantFrekvens)) {
+                for(Subsekvens subsek : kategoriserte.getOrDefault(dominantFrekvens, new ArrayList<>())) {
                     System.out.println(subsek);
                 }
                 System.out.println();
