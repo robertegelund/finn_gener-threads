@@ -32,24 +32,18 @@ public class SubsekvensRegister {
             sc = new Scanner(new File(filnavn));
         } catch(FileNotFoundException e) {
             System.out.println("[ERROR] Finner ikke filen: " + filnavn);
+            return new HashMap<>();
         }
         
         Map<String, Subsekvens> hMap = new HashMap<>();
         while(sc.hasNextLine()) {
             String linje = sc.nextLine();
-            if(linje.equals("amino_acid")) linje = sc.nextLine(); //Hopper over "amino_acid" paa foerste linje i filene i Data
-            if(linje.length() < 3) System.exit(1);
+            //Hopper over "amino_acid" paa foerste linje i filene i Data, og linjer uten subsekvenser
+            if(linje.equals("amino_acid") || linje.length() < 3) continue;
 
             for(int i = 0; i < linje.length()-2; i++) { 
-                String sub = "";
-                sub +=  Character.toString(linje.charAt(i)) + 
-                        Character.toString(linje.charAt(i+1)) + 
-                        Character.toString(linje.charAt(i+2));
-
-                //Går til neste iterasjon hvis subsekvensen allerede finnes i hMap
-                if(hMap.get(sub) != null) continue;
-
-                hMap.put(sub, new Subsekvens(sub, 1));
+                String sub = linje.substring(i, i+3);
+                if(!hMap.containsKey(sub)) hMap.put(sub, new Subsekvens(sub, 1));
             }
         }
         sc.close();
@@ -68,16 +62,17 @@ public class SubsekvensRegister {
             stoerst = hMap2; minst = hMap1;
         }
 
-        for(Subsekvens sub : stoerst.values()) {
-            String subSek = sub.subsekvens;
-            if(minst.keySet().contains(subSek)) {
-                minst.get(subSek).endreAntall(sub.hentAntall());
+        // Fletter den minste inn i den stoerste, saa faerrest mulig elementer maa flyttes
+        for(Subsekvens sub : minst.values()) {
+            Subsekvens eksisterende = stoerst.get(sub.subsekvens);
+            if(eksisterende != null) {
+                eksisterende.endreAntall(sub.hentAntall());
             } else {
-                minst.put(subSek, sub);
+                stoerst.put(sub.subsekvens, sub);
             }
         }
         
-        // Den minste HashMap er den sammenslaatte HashMap;
-        return minst;
+        // Den stoerste HashMap er den sammenslaatte HashMap
+        return stoerst;
     }
 }
